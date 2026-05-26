@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Myanmar Seismic Analytics Dashboard</title>
+    <meta name="description" content="An interactive real-time dashboard visualizing and analyzing seismic events in Myanmar between May 18 and May 26, 2026, using official Thai Meteorological Department data.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet.js Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    
+    <!-- Dashboard Styling -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <!-- Top Bar Header -->
+        <header class="main-header" id="header_section">
+            <div class="brand">
+                <i class="fa-solid fa-house-crack pulse-icon"></i>
+                <div class="brand-text">
+                    <h1>MYANMAR SEISMIC ANALYTICS</h1>
+                    <p class="subtitle">Seismic Events Monitored by the Thai Meteorological Department (TMD) | May 18 - 26, 2026</p>
+                </div>
+            </div>
+            <div class="date-badge">
+                <i class="fa-regular fa-calendar-days"></i>
+                <span>May 18, 2026 – May 26, 2026</span>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-container" id="kpi_grid">
+            <!-- Total Events KPI -->
+            <div class="kpi-card" id="kpi_total_events">
+                <div class="kpi-icon icon-blue">
+                    <i class="fa-solid fa-wave-square"></i>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Total Events</span>
+                    <h2 class="kpi-value" id="stat_total">0</h2>
+                    <p class="kpi-subtext">Events in Myanmar Region</p>
+                </div>
+                <div class="kpi-bg-glow glow-blue"></div>
+            </div>
+
+            <!-- Max Magnitude KPI -->
+            <div class="kpi-card" id="kpi_max_mag">
+                <div class="kpi-icon icon-red">
+                    <i class="fa-solid fa-bolt"></i>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Max Magnitude</span>
+                    <h2 class="kpi-value text-red" id="stat_max_mag">0.0</h2>
+                    <p class="kpi-subtext" id="stat_max_mag_loc">Location Loading...</p>
+                </div>
+                <div class="kpi-bg-glow glow-red"></div>
+            </div>
+
+            <!-- Avg Depth KPI -->
+            <div class="kpi-card" id="kpi_avg_depth">
+                <div class="kpi-icon icon-orange">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Avg Depth</span>
+                    <h2 class="kpi-value" id="stat_avg_depth">0.0 km</h2>
+                    <p class="kpi-subtext" id="stat_depth_range">Range: - to - km</p>
+                </div>
+                <div class="kpi-bg-glow glow-orange"></div>
+            </div>
+
+            <!-- Active Tectonics KPI -->
+            <div class="kpi-card" id="kpi_tectonics">
+                <div class="kpi-icon icon-teal">
+                    <i class="fa-solid fa-mountain"></i>
+                </div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Tectonic Overlay</span>
+                    <h2 class="kpi-value text-teal" id="stat_tectonics">Active</h2>
+                    <p class="kpi-subtext" id="stat_tectonics_sub">Myanmar Tectonic Map 2011</p>
+                </div>
+                <div class="kpi-bg-glow glow-teal"></div>
+            </div>
+        </section>
+
+        <!-- Main Dashboard Content Grid -->
+        <main class="dashboard-body">
+            <!-- Sidebar Panel (Filters & Statistics) -->
+            <aside class="sidebar-panel">
+                <!-- Filters Section -->
+                <div class="panel-section glass-card" id="filter_panel">
+                    <div class="section-title">
+                        <i class="fa-solid fa-sliders"></i>
+                        <h3>Interactive Filters</h3>
+                    </div>
+                    
+                    <!-- Search Input -->
+                    <div class="filter-group">
+                        <label for="search_input"><i class="fa-solid fa-magnifying-glass"></i> Search Region</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="search_input" placeholder="e.g. Coast, Myanmar, Sagaing...">
+                            <i class="fa-solid fa-circle-xmark clear-btn" id="clear_search"></i>
+                        </div>
+                    </div>
+
+                    <!-- Magnitude Range Slider -->
+                    <div class="filter-group">
+                        <div class="slider-header">
+                            <label><i class="fa-solid fa-chart-line"></i> Magnitude Range</label>
+                            <span class="slider-value" id="mag_range_label">1.0 – 6.0</span>
+                        </div>
+                        <div class="range-slider-container">
+                            <input type="range" id="min_mag_input" min="1.0" max="6.0" step="0.1" value="1.0" class="slider-range">
+                            <input type="range" id="max_mag_input" min="1.0" max="6.0" step="0.1" value="6.0" class="slider-range">
+                        </div>
+                    </div>
+
+                    <!-- Depth Range Slider -->
+                    <div class="filter-group">
+                        <div class="slider-header">
+                            <label><i class="fa-solid fa-arrows-up-down"></i> Depth Range (km)</label>
+                            <span class="slider-value" id="depth_range_label">0 – 50</span>
+                        </div>
+                        <div class="range-slider-container">
+                            <input type="range" id="min_depth_input" min="0" max="50" step="1" value="0" class="slider-range">
+                            <input type="range" id="max_depth_input" min="0" max="50" step="1" value="50" class="slider-range">
+                        </div>
+                    </div>
+
+                    <!-- Date Range Input -->
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-calendar-week"></i> Date Range</label>
+                        <div class="date-inputs">
+                            <input type="date" id="start_date_input" min="2026-05-18" max="2026-05-26" value="2026-05-18">
+                            <span>to</span>
+                            <input type="date" id="end_date_input" min="2026-05-18" max="2026-05-26" value="2026-05-26">
+                        </div>
+                    </div>
+
+                    <!-- Reset Filters Button -->
+                    <button id="reset_filters_btn" class="btn-reset">
+                        <i class="fa-solid fa-rotate-left"></i> Reset All Filters
+                    </button>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="panel-section glass-card" id="charts_panel">
+                    <div class="section-title">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <h3>Analytical Insights</h3>
+                    </div>
+                    
+                    <!-- Chart 1: Magnitude Distribution -->
+                    <div class="chart-container">
+                        <span class="chart-label">Frequency by Magnitude Category</span>
+                        <div class="canvas-wrapper">
+                            <canvas id="magnitude_chart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Timeline Events -->
+                    <div class="chart-container">
+                        <span class="chart-label">Daily Seismic Frequency Timeline</span>
+                        <div class="canvas-wrapper">
+                            <canvas id="timeline_chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Map View Container (Center Stage) -->
+            <section class="map-panel glass-card" id="map_panel">
+                <div class="section-title border-bottom">
+                    <i class="fa-solid fa-earth-asia"></i>
+                    <h3>Interactive Seismotectonic Map</h3>
+                    <div class="map-status" id="map_status_text">Showing all 18 events</div>
+                </div>
+                <!-- Map Node -->
+                <div id="map_container" class="map-node"></div>
+                
+                <!-- Map Legends & Overlay Info -->
+                <div class="map-legend-card">
+                    <h4>Magnitude Legend</h4>
+                    <div class="legend-row">
+                        <span class="legend-dot dot-strong"></span>
+                        <span>Strong (&ge; 4.5)</span>
+                    </div>
+                    <div class="legend-row">
+                        <span class="legend-dot dot-moderate"></span>
+                        <span>Moderate (3.0 – 4.4)</span>
+                    </div>
+                    <div class="legend-row">
+                        <span class="legend-dot dot-minor"></span>
+                        <span>Minor (&lt; 3.0)</span>
+                    </div>
+                    <div class="legend-divider"></div>
+                    <div class="legend-row">
+                        <span class="legend-line fault-line"></span>
+                        <span>Tectonic Fault Line</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Event List Panel (Right Sidebar) -->
+            <section class="events-panel glass-card" id="table_panel">
+                <div class="section-title border-bottom justify-between">
+                    <div class="title-left">
+                        <i class="fa-solid fa-list-ul"></i>
+                        <h3>Earthquake Event Feed</h3>
+                    </div>
+                    <span class="event-count-badge" id="visible_count_badge">18/18</span>
+                </div>
+                
+                <!-- Scatter Plot Visual in Table Panel to balance layout -->
+                <div class="mini-chart-card">
+                    <span class="chart-label"><i class="fa-solid fa-circle-nodes"></i> Depth (km) vs. Magnitude Correlation</span>
+                    <div class="scatter-chart-wrapper">
+                        <canvas id="scatter_chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="events_table" class="interactive-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="magnitude">Mag <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="local_time">Time <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="depth_km">Depth <i class="fa-solid fa-sort"></i></th>
+                                <th>Region</th>
+                            </tr>
+                        </thead>
+                        <tbody id="events_table_body">
+                            <!-- Table rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer Info -->
+        <footer class="main-footer">
+            <p>&copy; 2026 Antigravity Seismic Analyst. Built with HTML5, Vanilla CSS, Leaflet.js, and Chart.js. Tectonic Data: Myanmar Tectonic Map 2011.</p>
+            <p>Data Source: <a href="https://earthquake.tmd.go.th/" target="_blank">Thai Meteorological Department (TMD) <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+        </footer>
+    </div>
+
+    <!-- Leaflet JS Map library -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Chart.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Application Script -->
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Temporary files and scripts used for scraping
+scrape_and_geojson.py
+*.geojson
+__pycache__/
+
+# AI Assistant configs
+.aiexclude
+
+# OS specific files
+.DS_Store
+Thumbs.db
+desktop.ini
